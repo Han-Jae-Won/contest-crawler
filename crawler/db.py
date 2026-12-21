@@ -1,0 +1,52 @@
+"""Supabase REST(PostgREST) 접근. 라이브러리 없이 requests만 쓴다.
+
+환경변수: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (GitHub Actions secret)
+"""
+from __future__ import annotations
+
+import os
+
+import requests
+
+
+class DB:
+    def __init__(self):
+        self.url = os.environ["SUPABASE_URL"].rstrip("/") + "/rest/v1"
+        key = os.environ["SUPABASE_SERVICE_ROLE_KEY"]
+        self.h = {"apikey": key, "Authorization": f"Bearer {key}", "Content-Type": "application/json"}
+
+    def upsert_contests(self, rows: list[dict]) -> None:
+        """(source, source_id)가 같으면 갱신. first_seen_at·notified_*는 보내지 않으므로 그대로 남는다."""
+        for i in range(0, len(rows), 200):
+            r = requests.post(
+                f"{self.url}/contests?on_conflict=source,source_id",
+                headers={**self.h, "Prefer": "resolution=merge-duplicates,return=minimal"},
+                json=rows[i : i + 200],
+                timeout=30,
+            )
+            r.raise_for_status()
+
+    def log_run(self, source: str, count: int, error: str | None) -> None:
+        requests.post(
+            f"{self.url}/contest_crawl_runs",
+            headers={**self.h, "Prefer": "return=minimal"},
+            json={"source": source, "item_count": count, "error": (error or None) and error[:2000]},
+            timeout=30,
+        ).raise_for_status()
+
+    def select(self, table: str, params: dict) -> list[dict]:
+        r = requests.get(f"{self.url}/{table}", headers=self.h, params=params, timeout=30)
+        r.raise_for_status()
+        return r.json()
+
+    def mark(self, ids: list[int], column: str, when_iso: str) -> None:
+        if not ids:
+            return
+        r = requests.patch(
+            f"{self.url}/contests",
+            headers={**self.h, "Prefer": "return=minimal"},
+            params={"id": f"in.({','.join(map(str, ids))})"},
+            json={column: when_iso},
+            timeout=30,
+        )
+        r.raise_for_status()
