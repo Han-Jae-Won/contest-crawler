@@ -22,6 +22,7 @@ for extra in ({"sidx": "", "sord": ""}, {"sidx": "regdate", "sord": "desc"}, {},
     data = j.get("listJsonData") or []
     if data:
         print("KEYS", sorted(data[0].keys()))
-        for el in data[:3]:
-            print("ITEM", json.dumps({k: el.get(k) for k in el if not str(k).startswith("file")}, ensure_ascii=False)[:900])
+        pat = re.compile(r"(nm|_dt|sdt|edt|process|host|organ|field|qualif|title|term|dday|award)", re.I)
+        for el in data[:4]:
+            print("ITEM", json.dumps({k: v for k, v in el.items() if pat.search(k) and v not in (None, "", [], 0)}, ensure_ascii=False)[:1600])
         break
