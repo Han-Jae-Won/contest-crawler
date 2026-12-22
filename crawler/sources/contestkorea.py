@@ -37,6 +37,20 @@ def _start(period: str, end: dt.date | None) -> dt.date | None:
         return None
 
 
+def _end(period: str, today: dt.date) -> dt.date | None:
+    """접수가 끝난 항목은 D-day가 없다. 접수 기간의 마감 월일을 오늘과 가장 가까운 연도로 읽는다."""
+    m = _MD.search(period)
+    if not m:
+        return None
+    found = []
+    for year in (today.year - 1, today.year, today.year + 1):
+        try:
+            found.append(dt.date(year, int(m.group(3)), int(m.group(4))))
+        except ValueError:
+            pass
+    return min(found, key=lambda d: abs(d - today), default=None)
+
+
 def parse(html: str, base_url: str, today: dt.date | None = None) -> list[Contest]:
     today = today or today_kst()
     out: dict[str, Contest] = {}
@@ -53,7 +67,9 @@ def parse(html: str, base_url: str, today: dt.date | None = None) -> list[Contes
         for row in li.select(".host li"):
             label = _text(row.strong)
             info[label] = _text(row)[len(label):].strip(" .")
+        period = _text(li.select_one(".step-1"))
         _, end = parse_period(_text(li.select_one(".d-day")), today)
+        end = end or _end(period, today)
         cat = _text(a.select_one(".category"))
         out[sid] = Contest(
             source="contestkorea",
@@ -63,7 +79,7 @@ def parse(html: str, base_url: str, today: dt.date | None = None) -> list[Contes
             host=info.get("주최") or None,
             target=info.get("대상") or None,
             categories=[cat] if cat else [],
-            start_date=_start(_text(li.select_one(".step-1")), end),
+            start_date=_start(period, end),
             end_date=end,
         )
     return list(out.values())

@@ -78,3 +78,10 @@ def test_wevity_badge_removed():
     from crawler.sources.wevity import BADGE
     assert BADGE.sub("", "창업천재를 찾습니다 SPECIAL IDEA") == "창업천재를 찾습니다"
     assert BADGE.sub("", "SPECIAL 공모전") == "SPECIAL 공모전"
+
+
+def test_contestkorea_closed_item_deadline():
+    from crawler.sources.contestkorea import _end, _start
+    assert _end("접수 11.30~12.14", dt.date(2026, 12, 22)) == dt.date(2026, 12, 14)
+    assert _end("접수 12.01~12.28", dt.date(2027, 1, 3)) == dt.date(2026, 12, 28)
+    assert _start("접수 12.14~01.24", dt.date(2027, 1, 24)) == dt.date(2026, 12, 14)
