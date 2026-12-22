@@ -52,3 +52,29 @@ def test_to_row_shape():
     row = Contest("wevity", "1", "AI 공모전", "https://x", end_date=T).to_row()
     assert row["interests"] == ["dev_ai_startup"] and row["end_date"] == "2026-12-21"
     assert "first_seen_at" not in row and "notified_new_at" not in row
+
+
+def test_contestkorea_reads_main_list_only():
+    from crawler.sources.contestkorea import parse
+    html = """
+    <div class="side"><ul><li><a href="view.php?str_no=999">옆 메뉴 인기글</a></li></ul></div>
+    <div class="list_style_2"><ul><li>
+      <div class="title"><a href="view.php?int_gbn=1&str_no=202612140029"><span class="category">학문•과학•IT</span>
+        <span class="txt">인공지능 대회 2027</span></a><span class="icon_like">1</span></div>
+      <ul class="host"><li class="icon_1"><strong>주최</strong>. 진흥원</li>
+        <li class="icon_2"><strong>대상</strong>. 중학생 , 고등학생</li></ul>
+      <div class="date"><div class="date-detail"><span class="step-1"><em>접수</em>12.14~01.24</span>
+        <span class="step-2"><em>심사</em>01.09~02.25</span></div></div>
+      <div class="d-day orange"><span class="day">D-33</span><span class="condition">접수중</span></div>
+    </li></ul></div>"""
+    items = parse(html, "https://www.contestkorea.com/sub/list.php", dt.date(2026, 12, 22))
+    assert len(items) == 1
+    c = items[0]
+    assert (c.source_id, c.title, c.host, c.target) == ("202612140029", "인공지능 대회 2027", "진흥원", "중학생 , 고등학생")
+    assert (c.start_date, c.end_date) == (dt.date(2026, 12, 14), dt.date(2027, 1, 24))
+
+
+def test_wevity_badge_removed():
+    from crawler.sources.wevity import BADGE
+    assert BADGE.sub("", "창업천재를 찾습니다 SPECIAL IDEA") == "창업천재를 찾습니다"
+    assert BADGE.sub("", "SPECIAL 공모전") == "SPECIAL 공모전"

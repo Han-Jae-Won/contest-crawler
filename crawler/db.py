@@ -20,6 +20,8 @@ class DB:
 
     def upsert_contests(self, rows: list[dict]) -> None:
         """(source, source_id)가 같으면 갱신. first_seen_at·notified_*는 보내지 않으므로 그대로 남는다."""
+        # 여러 페이지에 겹쳐 나온 항목이 한 요청에 두 번 있으면 Postgres가 upsert 전체를 거부한다
+        rows = list({(r["source"], r["source_id"]): r for r in rows}.values())
         for i in range(0, len(rows), 200):
             r = requests.post(
                 f"{self.url}/contests?on_conflict=source,source_id",
