@@ -143,13 +143,18 @@ INTEREST_KEYWORDS: dict[str, list[str]] = {
 
 # 여러 분야를 한데 묶은 사이트 분야명. 'IT'가 들어 있어도 개발 공모전이라는 근거가 못 된다
 BROAD_CATEGORIES = {"학문•과학•IT"}
+# '웹' 키워드에 걸리지만 개발이 아닌 창작물
+_WEB_CONTENT = re.compile(r"웹(?:툰|소설)")
 
 
 def classify(title: str, categories: list[str]) -> list[str]:
     hay = " ".join([title, *(c for c in categories if c not in BROAD_CATEGORIES)])
     hay_l = hay.lower()
     out = []
+    full, full_l = hay, hay_l
+    dev = _WEB_CONTENT.sub(" ", hay)
     for key, words in INTEREST_KEYWORDS.items():
+        hay, hay_l = (dev, dev.lower()) if key == "dev_ai_startup" else (full, full_l)
         for w in words:
             # 'AI', 'IT', 'SW' 같은 영문 약어는 단어 경계로만 맞춘다 (예: 'WAIT' 오탐 방지)
             if w.isascii() and w.isalpha():
