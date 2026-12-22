@@ -10,7 +10,7 @@ from urllib.parse import parse_qs, urljoin, urlparse
 
 from bs4 import BeautifulSoup
 
-from ..common import Contest, PoliteSession, parse_period, today_kst
+from ..common import Contest, PoliteSession, clean_target, parse_period, today_kst
 from . import save_probe
 
 BASE = "https://www.contestkorea.com/sub/list.php"
@@ -77,7 +77,7 @@ def parse(html: str, base_url: str, today: dt.date | None = None) -> list[Contes
             title=title,
             url=url,
             host=info.get("주최") or None,
-            target=info.get("대상") or None,
+            target=clean_target(info.get("대상")),
             categories=[cat] if cat else [],
             start_date=_start(period, end),
             end_date=end,

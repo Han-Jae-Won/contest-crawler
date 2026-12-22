@@ -78,7 +78,7 @@ def test_contestkorea_reads_main_list_only():
     items = parse(html, "https://www.contestkorea.com/sub/list.php", dt.date(2026, 12, 22))
     assert len(items) == 1
     c = items[0]
-    assert (c.source_id, c.title, c.host, c.target) == ("202612140029", "인공지능 대회 2027", "진흥원", "중학생 , 고등학생")
+    assert (c.source_id, c.title, c.host, c.target) == ("202612140029", "인공지능 대회 2027", "진흥원", "중학생, 고등학생")
     assert (c.start_date, c.end_date) == (dt.date(2026, 12, 14), dt.date(2027, 1, 24))
 
 
