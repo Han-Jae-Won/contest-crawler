@@ -71,6 +71,6 @@ def collect(session: PoliteSession, pages: int) -> list[Contest]:
             c = to_contest(el)
             if c:
                 out[c.source_id] = c
-        if len(data) < PER_PAGE:
+        if not data:  # 서버가 페이지당 건수를 10건으로 줄여 보낼 수 있어 빈 페이지에서만 멈춘다
             break
     return list(out.values())
