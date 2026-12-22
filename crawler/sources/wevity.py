@@ -3,10 +3,13 @@
 목록: ?c=find&s=1&gub=1&gp=N  (gub=1 공모전)
 상세 링크의 ix 파라미터를 게시물 번호로 쓴다.
 """
+import re
+
 from ..common import Contest, PoliteSession
 from . import extract_by_links, save_probe
 
 BASE = "https://www.wevity.com/"
+BADGE = re.compile(r"(?:\s+(?:SPECIAL|IDEA))+$")  # 제목 링크 안에 붙는 배지 글자
 
 
 def collect(session: PoliteSession, pages: int) -> list[Contest]:
@@ -18,5 +21,7 @@ def collect(session: PoliteSession, pages: int) -> list[Contest]:
         items = extract_by_links(html, url, "wevity", id_param="ix")
         if not items:
             break
+        for c in items:
+            c.title = BADGE.sub("", c.title)
         out.extend(items)
     return out

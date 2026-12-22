@@ -13,10 +13,15 @@ class DB:
     def __init__(self):
         self.url = os.environ["SUPABASE_URL"].rstrip("/") + "/rest/v1"
         key = os.environ["SUPABASE_SERVICE_ROLE_KEY"]
-        self.h = {"apikey": key, "Authorization": f"Bearer {key}", "Content-Type": "application/json"}
+        self.h = {"apikey": key, "Content-Type": "application/json"}
+        # 새 secret key(sb_secret_...)는 JWT가 아니라서 Bearer로 보내면 거부된다. 기존 service_role(JWT)만 함께 보낸다.
+        if not key.startswith("sb_"):
+            self.h["Authorization"] = f"Bearer {key}"
 
     def upsert_contests(self, rows: list[dict]) -> None:
         """(source, source_id)가 같으면 갱신. first_seen_at·notified_*는 보내지 않으므로 그대로 남는다."""
+        # 여러 페이지에 겹쳐 나온 항목이 한 요청에 두 번 있으면 Postgres가 upsert 전체를 거부한다
+        rows = list({(r["source"], r["source_id"]): r for r in rows}.values())
         for i in range(0, len(rows), 200):
             r = requests.post(
                 f"{self.url}/contests?on_conflict=source,source_id",
