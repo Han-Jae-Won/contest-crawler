@@ -124,6 +124,17 @@ def parse_period(text: str, today: dt.date | None = None) -> tuple[dt.date | Non
     return None, None
 
 
+# ---------- 응모 대상 ----------
+def clean_target(text: str | None) -> str | None:
+    text = re.sub(r"\s+", " ", (text or "").replace("▶", " ")).strip(" .,")
+    parts = [p.strip() for p in text.split(",") if p.strip()]
+    if not parts:
+        return None
+    if any(re.sub(r"\s", "", p) in ("누구나", "제한없음", "대상제한없음") for p in parts):
+        return "제한 없음"
+    return ", ".join(parts)[:200]
+
+
 # ---------- 분야 분류 ----------
 INTEREST_KEYWORDS: dict[str, list[str]] = {
     "dev_ai_startup": [

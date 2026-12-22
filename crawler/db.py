@@ -22,6 +22,9 @@ class DB:
         """(source, source_id)가 같으면 갱신. first_seen_at·notified_*는 보내지 않으므로 그대로 남는다."""
         # 여러 페이지에 겹쳐 나온 항목이 한 요청에 두 번 있으면 Postgres가 upsert 전체를 거부한다
         rows = list({(r["source"], r["source_id"]): r for r in rows}.values())
+        # 목록에 응모 대상이 없는 사이트는 칸을 빼고 보내, 상세 페이지에서 읽은 값을 지우지 않는다
+        if not any(r.get("target") for r in rows):
+            rows = [{k: v for k, v in r.items() if k != "target"} for r in rows]
         for i in range(0, len(rows), 200):
             r = requests.post(
                 f"{self.url}/contests?on_conflict=source,source_id",
@@ -43,6 +46,15 @@ class DB:
         r = requests.get(f"{self.url}/{table}", headers=self.h, params=params, timeout=30)
         r.raise_for_status()
         return r.json()
+
+    def update_contest(self, contest_id: int, values: dict) -> None:
+        requests.patch(
+            f"{self.url}/contests",
+            headers={**self.h, "Prefer": "return=minimal"},
+            params={"id": f"eq.{contest_id}"},
+            json=values,
+            timeout=30,
+        ).raise_for_status()
 
     def mark(self, ids: list[int], column: str, when_iso: str) -> None:
         if not ids:

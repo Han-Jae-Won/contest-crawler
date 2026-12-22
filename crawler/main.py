@@ -10,7 +10,7 @@ import pathlib
 import sys
 import traceback
 
-from . import sources
+from . import details, sources
 from .common import PoliteSession
 
 
@@ -47,6 +47,11 @@ def main(argv=None) -> int:
             print(f"   - {c.title} | 마감 {c.end_date} | {c.url}")
         if db:
             db.log_run(name, len(items), err)
+    if db and not args.only:
+        try:
+            details.fill(db, session)
+        except Exception as e:  # 상세를 못 읽어도 목록 수집은 성공으로 본다
+            print(f"[상세] 오류: {type(e).__name__}: {e}")
     return 1 if failed == len(sources.ALL) else 0
 
 
