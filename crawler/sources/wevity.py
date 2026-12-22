@@ -9,7 +9,7 @@ from ..common import Contest, PoliteSession
 from . import extract_by_links, save_probe
 
 BASE = "https://www.wevity.com/"
-BADGE = re.compile(r"(?:\s+(?:SPECIAL|IDEA))+$")  # 제목 링크 안에 붙는 배지 글자
+BADGE = re.compile(r"(?:\s+(?:SPECIAL|IDEA|신규))+$")  # 제목 링크 안에 붙는 배지 글자
 
 
 def collect(session: PoliteSession, pages: int) -> list[Contest]:

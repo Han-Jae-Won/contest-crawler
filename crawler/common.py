@@ -130,6 +130,7 @@ INTEREST_KEYWORDS: dict[str, list[str]] = {
         "앱", "어플", "웹", "IT", "소프트웨어", "SW", "AI", "인공지능", "해커톤", "데이터",
         "개발", "프로그래밍", "코딩", "알고리즘", "게임", "메타버스", "블록체인", "창업",
         "스타트업", "비즈니스모델", "사업계획", "디지털", "로봇", "보안",
+        "에이전트", "Agent", "Gemini", "GPT", "Hackathon", "드론",
     ],
     "naming_slogan": ["슬로건", "네이밍", "이름 공모", "명칭", "캐치프레이즈", "표어", "카피"],
     "video": ["영상", "UCC", "숏폼", "쇼츠", "릴스", "영화", "뮤직비디오", "광고영상", "유튜브"],
@@ -140,8 +141,12 @@ INTEREST_KEYWORDS: dict[str, list[str]] = {
 }
 
 
+# 여러 분야를 한데 묶은 사이트 분야명. 'IT'가 들어 있어도 개발 공모전이라는 근거가 못 된다
+BROAD_CATEGORIES = {"학문•과학•IT"}
+
+
 def classify(title: str, categories: list[str]) -> list[str]:
-    hay = " ".join([title, *categories])
+    hay = " ".join([title, *(c for c in categories if c not in BROAD_CATEGORIES)])
     hay_l = hay.lower()
     out = []
     for key, words in INTEREST_KEYWORDS.items():

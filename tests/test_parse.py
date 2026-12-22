@@ -19,6 +19,10 @@ def test_classify():
     assert "naming_slogan" in classify("도시 브랜드 슬로건 공모", [])
     assert set(classify("숏폼 영상·사진 공모전", [])) == {"video", "image"}
     assert classify("WAIT 캠페인", []) == []
+    assert classify("공익·인권 모의재판 경연대회", ["학문•과학•IT"]) == []
+    assert classify("AI 경진대회", ["학문•과학•IT"]) == ["dev_ai_startup"]
+    for t in ("Google Gemini Tasks 활용사례 공모전", "비 마이 에이전트 공모전", "자율드론 챌린지"):
+        assert classify(t, ["학문•과학•IT"]) == ["dev_ai_startup"]
 
 
 def test_extract_list_rows():
@@ -77,6 +81,7 @@ def test_contestkorea_reads_main_list_only():
 def test_wevity_badge_removed():
     from crawler.sources.wevity import BADGE
     assert BADGE.sub("", "창업천재를 찾습니다 SPECIAL IDEA") == "창업천재를 찾습니다"
+    assert BADGE.sub("", "서포터즈 4기 모집 신규") == "서포터즈 4기 모집"
     assert BADGE.sub("", "SPECIAL 공모전") == "SPECIAL 공모전"
 
 
