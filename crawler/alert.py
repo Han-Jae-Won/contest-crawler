@@ -13,6 +13,7 @@ import requests
 
 from .common import today_kst
 from .db import DB
+from .dedupe import group
 
 GROUPS = {
     "개발·AI·창업": {"dev_ai_startup"},
@@ -22,13 +23,25 @@ PER_GROUP = 4
 DEADLINE_DAYS = 3
 
 
+def _merge(g: list[dict]) -> dict:
+    """대표 글로 알리되, 묶인 글 중 하나라도 이미 알렸으면 다시 알리지 않는다."""
+    return {
+        **g[0],
+        "ids": [r["id"] for r in g],
+        "interests": sorted({i for r in g for i in r.get("interests") or []}),
+        "notified_new_at": next((r["notified_new_at"] for r in g if r["notified_new_at"]), None),
+        "notified_deadline_at": next((r["notified_deadline_at"] for r in g if r["notified_deadline_at"]), None),
+    }
+
+
 def build(db: DB) -> tuple[str, list[int], list[int]]:
     today = today_kst()
     rows = db.select(
         "contests_open",
-        {"select": "id,title,host,interests,end_date,url,d_day,notified_new_at,notified_deadline_at",
+        {"select": "id,source,title,host,interests,end_date,url,d_day,notified_new_at,notified_deadline_at",
          "order": "end_date.asc.nullslast"},
     )
+    rows = [_merge(g) for g in group(rows)]
     lines = [f"공모전 알림 ({today:%m/%d})"]
     new_ids, dl_ids = [], []
     for gname, keys in GROUPS.items():
@@ -45,7 +58,7 @@ def build(db: DB) -> tuple[str, list[int], list[int]]:
             end = f", {r['end_date']} 마감" if r["end_date"] else ""
             host = f" ({r['host']})" if r.get("host") else ""
             lines.append(f"• {r['title']}{host} — {tag}{end}\n  {r['url']}")
-            (dl_ids if r in closing else new_ids).append(r["id"])
+            (dl_ids if r in closing else new_ids).extend(r["ids"])
     if len(lines) == 1:
         lines.append("오늘은 새 공모전이나 마감 임박 공모전이 없어요.")
     return "\n".join(lines), new_ids, dl_ids

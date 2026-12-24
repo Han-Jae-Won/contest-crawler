@@ -38,6 +38,10 @@ def main(argv=None) -> int:
         try:
             items = collect(session, args.pages)
             if db and items:
+                if name == "wevity":
+                    sources.wevity.keep_exact_dates(items, db.select("contests", {
+                        "select": "source_id,start_date,end_date", "source": "eq.wevity",
+                        "start_date": "not.is.null", "source_id": f"in.({','.join(c.source_id for c in items)})"}))
                 db.upsert_contests([c.to_row() for c in items])
         except Exception as e:  # 한 사이트가 실패해도 나머지는 계속
             err = f"{type(e).__name__}: {e}\n{traceback.format_exc(limit=3)}"
