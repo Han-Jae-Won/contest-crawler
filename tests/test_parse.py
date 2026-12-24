@@ -108,3 +108,4 @@ def test_thinkcontest_item():
     assert c.url.endswith("view.do?contest_pk=113778")
     assert "image" in c.to_row()["interests"]
     assert to_contest({**el, "process": "END"}) is None
+    assert to_contest({**el, "program_nm": "\ufeff2027 오디션"}).title == "2027 오디션"

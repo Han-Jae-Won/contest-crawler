@@ -29,7 +29,7 @@ def _date(v) -> dt.date | None:
 
 def to_contest(el: dict) -> Contest | None:
     pk = str(el.get("contest_pk") or "")
-    title = (el.get("program_nm") or "").strip()
+    title = (el.get("program_nm") or "").replace("\ufeff", "").strip()  # 제목 앞에 BOM이 섞여 오기도 한다
     if not pk.isdigit() or not title or el.get("process") == "END":
         return None
     cats = [c.strip() for c in (el.get("contest_field_nm") or "").split(",") if c.strip()]
