@@ -1,4 +1,4 @@
-"""상세 페이지에서 1등 상금·총상금·응모 대상만 읽는다 (본문·포스터는 저장하지 않는다).
+"""상세 페이지에서 1등 상금·총상금·응모 대상(위비티는 접수 기간도)만 읽는다 (본문·포스터는 저장하지 않는다).
 
 공모전마다 한 번만 열고, 요청 간격은 목록과 같은 PoliteSession(3초)을 따른다.
 링커리어는 총상금(만원 단위)만 제공하고 1등 상금 칸이 없다.
@@ -10,7 +10,7 @@ import re
 
 from bs4 import BeautifulSoup
 
-from .common import PoliteSession, clean_target, today_kst
+from .common import PoliteSession, clean_target, find_dates, today_kst
 from .sources import next_data, walk_json
 
 MAX_PER_RUN = 200
@@ -45,6 +45,10 @@ def parse_wevity(html: str) -> dict:
     out: dict = {}
     for li in BeautifulSoup(html, "html.parser").select(".cd-info-list li"):
         text = re.sub(r"\s+", " ", li.get_text(" ", strip=True))
+        if re.match(r"(?:접수|응모)\s*기간", text):
+            dates = find_dates(text)
+            if len(dates) >= 2 and dates[0] <= dates[1]:
+                out["start_date"], out["end_date"] = dates[0].isoformat(), dates[1].isoformat()
         for label, key in labels.items():
             m = re.match(r"\s*".join(label) + r"\s*(.*)", text)
             if m:
@@ -81,9 +85,10 @@ def parse(source: str, source_id: str, html: str) -> dict:
 def fill(db, session: PoliteSession, limit: int = MAX_PER_RUN) -> None:
     rows = db.select("contests", {
         "select": "id,source,source_id,url",
-        "detail_fetched_at": "is.null",
         "source": "in.(contestkorea,wevity,linkareer)",
-        "or": f"(end_date.is.null,end_date.gte.{today_kst().isoformat()})",
+        # 위비티는 접수 시작일이 비어 있으면 마감일이 아직 D-day로 계산한 값이므로 상세를 (다시) 읽는다
+        "and": f"(or(end_date.is.null,end_date.gte.{today_kst().isoformat()}),"
+               "or(detail_fetched_at.is.null,and(source.eq.wevity,start_date.is.null)))",
         "order": "end_date.asc.nullslast,id.asc",
         "limit": str(limit),
     })
