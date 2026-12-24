@@ -94,3 +94,18 @@ def test_contestkorea_closed_item_deadline():
     assert _end("접수 11.30~12.14", dt.date(2026, 12, 22)) == dt.date(2026, 12, 14)
     assert _end("접수 12.01~12.28", dt.date(2027, 1, 3)) == dt.date(2026, 12, 28)
     assert _start("접수 12.14~01.24", dt.date(2027, 1, 24)) == dt.date(2026, 12, 14)
+
+
+def test_thinkcontest_item():
+    from crawler.sources.thinkcontest import to_contest
+    el = {"contest_pk": 113778, "program_nm": "제20회 토요타 드림 카 아트 콘테스트", "host_company": "한국토요타자동차",
+          "accept_dt": "2026-12-07 00:00:00.0", "finish_dt": "2027-01-13 00:00:00.0",
+          "contest_field_nm": "기획/아이디어, 만화/캐릭터, 미술", "enter_qualified_nm": "어린이, 초등학생, 중학생",
+          "process": "ING"}
+    c = to_contest(el)
+    assert c.source_id == "113778" and c.end_date == dt.date(2027, 1, 13) and c.start_date == dt.date(2026, 12, 7)
+    assert c.categories == ["기획/아이디어", "만화/캐릭터", "미술"] and c.host == "한국토요타자동차"
+    assert c.url.endswith("view.do?contest_pk=113778")
+    assert "image" in c.to_row()["interests"]
+    assert to_contest({**el, "process": "END"}) is None
+    assert to_contest({**el, "program_nm": "\ufeff2027 오디션"}).title == "2027 오디션"
